@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gelato Lab — Recipe Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream:    #f5f0e8;
+    --parchment:#ede6d3;
+    --pistachio:#7a9e6e;
+    --pistachio-dark:#4e6b45;
+    --brown:    #3a2a1a;
+    --brown-mid:#6b4c2a;
+    --caramel:  #c07b3a;
+    --danger:   #b03a2a;
+    --good:     #4e7a4e;
+    --mid:      #8a6e2a;
+    --border:   #d4c9b0;
+    --shadow:   rgba(58,42,26,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--cream);
+    color: var(--brown);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 0 0 60px 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--brown);
+    color: var(--cream);
+    padding: 32px 40px 28px;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    border-bottom: 3px solid var(--caramel);
+  }
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  header h1 em {
+    font-style: italic;
+    color: var(--caramel);
+  }
+  header p {
+    font-size: 11px;
+    opacity: 0.6;
+    max-width: 360px;
+    line-height: 1.5;
+    padding-bottom: 4px;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 0;
+  }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    header { padding: 20px 20px 18px; }
+    header h1 { font-size: 2rem; }
+  }
+
+  /* ── PANELS ── */
+  .panel {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .panel-header {
+    background: var(--parchment);
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .panel-body { padding: 18px; }
+
+  /* ── ADD INGREDIENT FORM ── */
+  .add-form-top {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .add-form-nums {
+    display: grid;
+    grid-template-columns: 80px 72px 72px 80px 80px 1fr;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 0;
+  }
+  @media (max-width: 900px) {
+    .add-form-top  { flex-direction: column; }
+    .add-form-nums { grid-template-columns: 1fr 1fr 1fr; }
+  }
+  .field label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brown-mid);
+    margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--cream);
+    color: var(--brown);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--pistachio);
+    background: white;
+  }
+  .field select { cursor: pointer; }
+
+  .btn {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--pistachio-dark);
+    color: white;
+    width: 100%;
+    margin-top: 18px;
+  }
+  .btn-primary:hover { background: var(--pistachio); }
+  .btn-remove {
+    background: none;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+  .btn-remove:hover { background: var(--danger); color: white; }
+  .btn-secondary {
+    background: var(--parchment);
+    color: var(--brown);
+    border: 1px solid var(--border);
+    font-size: 10px;
+  }
+  .btn-secondary:hover { background: var(--border); }
+
+  /* ── RECIPE TABLE ── */
+  .recipe-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .recipe-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brown-mid);
+    background: var(--parchment);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .recipe-table th.num { text-align: right; }
+  .recipe-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f0ead8;
+    vertical-align: middle;
+  }
+  .recipe-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .recipe-table tr:hover td { background: #faf8f2; }
+  .recipe-table tr.total-row td {
+    background: var(--parchment);
+    border-top: 2px solid var(--border);
+    font-weight: 500;
+    border-bottom: none;
+  }
+  .recipe-table .note {
+    font-size: 10px;
+    color: var(--brown-mid);
+    font-style: italic;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 32px;
+    color: var(--brown-mid);
+    font-style: italic;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+  }
+
+  /* ── SLIDER AMOUNT CELLS ── */
+  .amount-cell { min-width: 200px; }
+  .amount-row  { display: flex; align-items: center; gap: 8px; }
+  .amount-row input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .amount-row input[type=range]:hover { background: #c0b898; }
+  .amount-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--pistachio-dark);
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 4px var(--shadow);
+    transition: background 0.15s, transform 0.1s;
+  }
+  .amount-row input[type=range]::-webkit-slider-thumb:hover {
+    background: var(--pistachio);
+    transform: scale(1.25);
+  }
+  .amount-row input[type=range]::-moz-range-thumb {
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--pistachio-dark);
+    cursor: pointer;
+    border: 2px solid white;
+  }
+  .amount-num {
+    width: 58px !important;
+    padding: 3px 6px !important;
+    text-align: right;
+    font-size: 12px !important;
+    font-variant-numeric: tabular-nums;
+    border-radius: 3px !important;
+  }
+  .amount-unit { font-size: 10px; color: var(--brown-mid); flex-shrink: 0; }
+
+  /* ── RIGHT SIDEBAR ── */
+  .sidebar { padding-left: 20px; }
+
+  /* ── SUMMARY GAUGES ── */
+  .gauge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .gauge {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 14px 10px;
+  }
+  .gauge-label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brown-mid);
+    margin-bottom: 4px;
+  }
+  .gauge-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .gauge-unit { font-size: 0.9rem; opacity: 0.6; }
+  .gauge-bar-track {
+    margin-top: 8px;
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .gauge-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    background: var(--pistachio);
+  }
+  .gauge-target {
+    font-size: 10px;
+    color: var(--brown-mid);
+    margin-top: 4px;
+  }
+  .status-ok    { color: var(--good); }
+  .status-warn  { color: var(--mid); }
+  .status-over  { color: var(--danger); }
+  .bar-ok   { background: var(--good); }
+  .bar-warn { background: var(--mid); }
+  .bar-over { background: var(--danger); }
+
+  /* PAC/POD panel */
+  .pac-pod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .pac-box {
+    background: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 14px;
+  }
+  .pac-box .label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brown-mid);
+    margin-bottom: 2px;
+  }
+  .pac-box .val {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .pac-box .sub { font-size: 10px; color: var(--brown-mid); margin-top: 2px; }
+
+  /* Interpretation badge */
+  .interp {
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.5;
+    border: 1px solid;
+    margin-bottom: 14px;
+  }
+  .interp.soft  { background: #eef6ee; border-color: #a8cca8; color: var(--good); }
+  .interp.hard  { background: #fff3e8; border-color: #e0b080; color: var(--mid); }
+  .interp.sweet { background: #fff8e8; border-color: #e0c870; color: var(--mid); }
+  .interp.ok    { background: #f5f0e8; border-color: var(--border); color: var(--brown); }
+
+  /* Targets */
+  .targets-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+
+  /* CSV info */
+  .info-box {
+    background: #f0f4ff;
+    border: 1px solid #c0ccee;
+    border-radius: 4px;
+    padding: 12px 14px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #3a4060;
+    margin-bottom: 14px;
+  }
+  .info-box strong { font-weight: 500; }
+  .info-box code {
+    background: #e0e8ff;
+    border-radius: 2px;
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+  .csv-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* Status bar */
+  #status-bar {
+    font-size: 10px;
+    color: var(--pistachio-dark);
+    font-style: italic;
+    padding: 4px 0 0;
+    min-height: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Gelato <em>Lab</em></h1>
+  </div>
+  <p>Professional recipe calculator with fat &amp; sugar tracking, PAC anti-freeze power, and POD sweetness balance.</p>
+</header>
+
+<div class="layout">
+
+  <!-- ═══ LEFT COLUMN ═══ -->
+  <div class="main-col">
+
+    <!-- ADD INGREDIENT -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Add Ingredient</h2>
+        <span id="status-bar">Loading ingredients…</span>
+      </div>
+      <div class="panel-body">
+        <!-- Row 1: name + preset loader -->
+        <div class="add-form-top">
+          <div class="field" style="flex:2">
+            <label>Ingredient Name</label>
+            <input type="text" id="ing-name" placeholder="e.g. Goat milk, Tahini…" autocomplete="off">
+          </div>
+          <div class="field" style="flex:2">
+            <label>Load preset ↓</label>
+            <select id="ing-select" onchange="onIngredientSelect()">
+              <option value="">— pick to pre-fill fields —</option>
+            </select>
+          </div>
+        </div>
+        <!-- Row 2: numeric fields + save -->
+        <div class="add-form-nums">
+          <div class="field">
+            <label>Amount (g)</label>
+            <input type="number" id="ing-amount" value="100" min="0" step="1">
+          </div>
+          <div class="field">
+            <label>Fat %</label>
+            <input type="number" id="ing-fat" value="" min="0" max="100" step="0.1" placeholder="0.0">
+          </div>
+          <div class="field">
+            <label>Sugar %</label>
+            <input type="number" id="ing-sugar" value="" min="0" max="100" step="0.1" placeholder="0.0">
+          </div>
+          <div class="field">
+            <label>PAC /100g</label>
+            <input type="number" id="ing-pac" value="" min="0" step="0.1" placeholder="0.0">
+          </div>
+          <div class="field">
+            <label>POD /100g</label>
+            <input type="number" id="ing-pod" value="" min="0" step="0.1" placeholder="0.0">
+          </div>
+          <div class="field" style="display:flex;align-items:flex-end">
+            <button class="btn btn-secondary" style="width:100%;white-space:nowrap" onclick="saveToList()" title="Save current name + values as a reusable preset">💾 Save to list</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addIngredient()">＋ Add to Recipe</button>
+      </div>
+    </div>
+
+    <!-- RECIPE TABLE -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Recipe</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <input id="recipe-name" type="text" placeholder="Recipe name…"
+            style="padding:4px 10px;border:1px solid var(--border);border-radius:3px;
+                   background:var(--cream);font-family:'DM Mono',monospace;font-size:11px;
+                   color:var(--brown);width:170px">
+          <button class="btn btn-secondary" onclick="exportRecipe('txt')">⬇ .txt</button>
+          <button class="btn btn-secondary" onclick="exportRecipe('csv')">⬇ .csv</button>
+          <button class="btn btn-secondary" onclick="clearRecipe()">Clear all</button>
+        </div>
+      </div>
+      <div id="recipe-container">
+        <div class="empty-state">Your recipe is empty — add ingredients above.</div>
+      </div>
+    </div>
+
+    <!-- CSV -->
+    <div class="panel">
+      <div class="panel-header"><h2>Ingredients CSV</h2></div>
+      <div class="panel-body" style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px">
+        <label class="btn btn-secondary" style="cursor:pointer">
+          📂 Load CSV
+          <input type="file" accept=".csv" style="display:none" onchange="loadCSVFromFile(event)">
+        </label>
+        <button class="btn btn-secondary" onclick="downloadCSV()">⬇ Download CSV</button>
+      </div>
+    </div>
+
+  </div><!-- /main-col -->
+
+  <!-- ═══ RIGHT SIDEBAR ═══ -->
+  <div class="sidebar">
+
+    <!-- TARGETS -->
+    <div class="panel">
+      <div class="panel-header"><h2>Targets</h2></div>
+      <div class="panel-body">
+        <div class="targets-row">
+          <div class="field">
+            <label>Fat %</label>
+            <input type="number" id="target-fat" value="14" min="0" max="100" step="0.5" oninput="updateSummary()">
+          </div>
+          <div class="field">
+            <label>PAC /100g</label>
+            <input type="number" id="target-pac" value="18" min="0" step="0.5" oninput="updateSummary()">
+          </div>
+          <div class="field">
+            <label>POD /100g</label>
+            <input type="number" id="target-pod" value="15" min="0" step="0.5" oninput="updateSummary()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="panel">
+      <div class="panel-header"><h2>Summary</h2></div>
+      <div class="panel-body">
+
+        <!-- 2×2 main gauges: PAC, POD, Fat, Solids -->
+        <div class="gauge-grid" style="margin-bottom:10px">
+          <div class="gauge">
+            <div class="gauge-label">PAC /100g</div>
+            <div class="gauge-value" id="sum-pac">—</div>
+            <div class="gauge-bar-track"><div class="gauge-bar" id="bar-pac" style="width:0%"></div></div>
+            <div class="gauge-target" id="tgt-pac-label"></div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-label">POD /100g</div>
+            <div class="gauge-value" id="sum-pod">—</div>
+            <div class="gauge-bar-track"><div class="gauge-bar" id="bar-pod" style="width:0%"></div></div>
+            <div class="gauge-target" id="tgt-pod-label"></div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-label">Fat</div>
+            <div class="gauge-value" id="sum-fat-pct">—<span class="gauge-unit">%</span></div>
+            <div class="gauge-bar-track"><div class="gauge-bar" id="bar-fat" style="width:0%"></div></div>
+            <div class="gauge-target" id="tgt-fat-label"></div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-label">Total solids</div>
+            <div class="gauge-value" id="sum-solids">—<span class="gauge-unit">%</span></div>
+            <div class="gauge-bar-track"><div class="gauge-bar" id="bar-solids" style="width:0%;background:var(--caramel)"></div></div>
+            <div class="gauge-target" style="font-size:10px;color:var(--brown-mid);margin-top:4px">Target: 35–42%</div>
+          </div>
+        </div>
+
+        <!-- Weight full-width -->
+        <div class="gauge" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;padding:10px 14px">
+          <div class="gauge-label" style="margin:0">Total weight</div>
+          <div class="gauge-value" id="sum-weight" style="font-size:1.5rem">0 <span class="gauge-unit">g</span></div>
+        </div>
+
+        <!-- Interpretation badges -->
+        <div id="pac-interp" class="interp ok" style="display:none"></div>
+        <div id="pod-interp" class="interp ok" style="display:none"></div>
+
+        <!-- Macro breakdown -->
+        <table class="recipe-table" style="margin-top:4px">
+          <tr>
+            <th>Component</th>
+            <th class="num">g</th>
+            <th class="num">%</th>
+          </tr>
+          <tr><td>Fat</td><td class="num" id="d-fat-g">—</td><td class="num" id="d-fat-p">—</td></tr>
+          <tr><td>Sugars</td><td class="num" id="d-sug-g">—</td><td class="num" id="d-sug-p">—</td></tr>
+          <tr><td>Other solids</td><td class="num" id="d-oth-g">—</td><td class="num" id="d-oth-p">—</td></tr>
+          <tr><td>Est. water</td><td class="num" id="d-wat-g">—</td><td class="num" id="d-wat-p">—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAC REFERENCE -->
+    <div class="panel">
+      <div class="panel-header"><h2>PAC · POD Reference</h2></div>
+      <div class="panel-body" style="font-size:11px; line-height:1.7; color:var(--brown-mid)">
+        <strong style="color:var(--brown)">PAC</strong> (Anti-freeze power): determines scoopability at serving temp. Higher = softer at lower temps.<br>
+        <strong style="color:var(--brown)">POD</strong> (Sweetening power): perceived sweetness relative to sucrose.<br><br>
+        <table style="width:100%; border-collapse:collapse; font-size:10px">
+          <tr style="border-bottom:1px solid var(--border)">
+            <th style="text-align:left;padding:3px 6px;color:var(--brown)">Sugar type</th>
+            <th style="text-align:right;padding:3px 6px;color:var(--brown)">PAC</th>
+            <th style="text-align:right;padding:3px 6px;color:var(--brown)">POD</th>
+          </tr>
+          <tr><td style="padding:3px 6px">Sucrose</td><td style="text-align:right;padding:3px 6px">100</td><td style="text-align:right;padding:3px 6px">100</td></tr>
+          <tr><td style="padding:3px 6px">Dextrose</td><td style="text-align:right;padding:3px 6px">190</td><td style="text-align:right;padding:3px 6px">75</td></tr>
+          <tr><td style="padding:3px 6px">Fructose</td><td style="text-align:right;padding:3px 6px">190</td><td style="text-align:right;padding:3px 6px">170</td></tr>
+          <tr><td style="padding:3px 6px">Invert sugar</td><td style="text-align:right;padding:3px 6px">190</td><td style="text-align:right;padding:3px 6px">130</td></tr>
+          <tr><td style="padding:3px 6px">Lactose</td><td style="text-align:right;padding:3px 6px">100</td><td style="text-align:right;padding:3px 6px">16</td></tr>
+          <tr><td style="padding:3px 6px">Trehalose</td><td style="text-align:right;padding:3px 6px">100</td><td style="text-align:right;padding:3px 6px">45</td></tr>
+          <tr><td style="padding:3px 6px">Maltodextrin</td><td style="text-align:right;padding:3px 6px">~20</td><td style="text-align:right;padding:3px 6px">~5</td></tr>
+        </table>
+        <br>
+        <strong style="color:var(--brown)">Typical gelato targets:</strong><br>
+        PAC ≈ 18–22 per 100g mix (−11°C serve)<br>
+        POD ≈ 14–18 per 100g mix<br>
+        <em>These totals are the mix-level values: sum(ingredient_pac × g) / total_g</em>
+      </div>
+    </div>
+
+  </div><!-- /sidebar -->
+</div><!-- /layout -->
+
+<script>
+// ═══════════════════════════════════════════════
+// EMBEDDED DEFAULT DATA (fallback when no server)
+// Edit this string or replace with a fetched CSV
+// ═══════════════════════════════════════════════
+const DEFAULT_CSV = `name,fat_pct,sugar_pct,pac_factor,pod_factor,notes
+Whole milk,3.5,4.8,4.80,0.77,Lactose is the main sugar
+Skim milk,0.1,5.0,5.00,0.80,Low fat option
+Heavy cream 35%,35.0,3.1,3.10,0.50,Standard whipping cream
+Heavy cream 40%,40.0,3.1,3.10,0.50,Extra-rich cream
+Butter,82.0,0.0,0.00,0.00,Unsalted butter
+Egg yolk,31.0,0.6,0.60,0.10,One yolk is approx 17g
+Pistachio cream / paste,56.0,5.6,5.60,5.60,Adjust fat% by brand
+Hazelnut paste,62.0,4.0,4.00,4.00,Pure 100% hazelnut
+Almond paste,56.0,5.0,5.00,5.00,Pure 100% almond
+Coconut cream,24.0,6.0,6.00,1.00,Canned full-fat
+Mascarpone,44.0,3.0,3.00,0.48,
+Cream cheese,34.0,3.0,3.00,0.48,
+Greek yogurt full-fat,10.0,4.0,4.00,0.64,
+Condensed milk sweetened,8.7,55.0,55.00,55.00,
+Sucrose (white sugar),0.0,100.0,100.00,100.00,Reference — POD 100 PAC 100
+Dextrose (glucose),0.0,100.0,190.00,75.00,High PAC lower sweetness
+Fructose,0.0,100.0,190.00,170.00,High PAC very sweet
+Invert sugar syrup,0.0,75.0,142.50,97.50,~75% sugar 50/50 glucose-fructose
+Honey,0.0,82.0,155.80,107.00,Approx glucose+fructose mix
+Trehalose,0.0,100.0,100.00,45.00,Low sweetness same PAC as sucrose
+Maltodextrin DE18,0.0,95.0,19.00,4.75,Body builder very low PAC and POD
+Dark chocolate 70%,42.0,28.0,28.00,28.00,
+Cocoa powder unsweetened,12.0,5.0,5.00,5.00,
+Milk chocolate,32.0,52.0,52.00,52.00,`;
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let ingredients = [];   // loaded from CSV
+let recipe = [];        // { name, amount, fat, sugar, pac, pod }
+
+// ═══════════════════════════════════════════════
+// CSV PARSING
+// ═══════════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+  const col = h => headers.indexOf(h);
+  const parsed = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = lines[i].split(',');
+    if (vals.length < 4) continue;
+    const name = vals[col('name')]?.trim();
+    if (!name) continue;
+    parsed.push({
+      name,
+      fat:   parseFloat(vals[col('fat_pct')])   || 0,
+      sugar: parseFloat(vals[col('sugar_pct')]) || 0,
+      pac:   parseFloat(vals[col('pac_factor')]) || 0,
+      pod:   parseFloat(vals[col('pod_factor')]) || 0,
+      notes: vals[col('notes')]?.trim() || ''
+    });
+  }
+  return parsed;
+}
+
+function loadIngredients(csv) {
+  ingredients = parseCSV(csv);
+  rebuildDropdown();
+  document.getElementById('status-bar').textContent =
+    `✓ ${ingredients.length} ingredients loaded`;
+}
+
+function rebuildDropdown() {
+  const sel = document.getElementById('ing-select');
+  sel.innerHTML = '<option value="">— pick to pre-fill fields —</option>';
+  ingredients.forEach((ing, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = ing.name;
+    sel.appendChild(opt);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// INIT: try fetch first, fallback to embedded
+// ═══════════════════════════════════════════════
+async function init() {
+  try {
+    const res = await fetch('ingredients.csv');
+    if (!res.ok) throw new Error('not found');
+    const text = await res.text();
+    loadIngredients(text);
+    document.getElementById('status-bar').textContent =
+      `✓ Loaded ingredients.csv from server`;
+  } catch (e) {
+    loadIngredients(DEFAULT_CSV);
+    document.getElementById('status-bar').textContent =
+      `Using embedded ingredients (no server CSV found)`;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// FILE UPLOAD FALLBACK
+// ═══════════════════════════════════════════════
+function loadCSVFromFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    loadIngredients(e.target.result);
+    document.getElementById('status-bar').textContent =
+      `✓ Loaded "${file.name}"`;
+  };
+  reader.readAsText(file);
+}
+
+function downloadCSV() {
+  const blob = new Blob([DEFAULT_CSV], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ingredients.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+// INGREDIENT SELECT → populate fields
+// ═══════════════════════════════════════════════
+function onIngredientSelect() {
+  const idx = document.getElementById('ing-select').value;
+  if (idx === '') return;
+  const ing = ingredients[parseInt(idx)];
+  document.getElementById('ing-name').value  = ing.name;
+  document.getElementById('ing-fat').value   = ing.fat;
+  document.getElementById('ing-sugar').value = ing.sugar;
+  document.getElementById('ing-pac').value   = ing.pac;
+  document.getElementById('ing-pod').value   = ing.pod;
+}
+
+// ═══════════════════════════════════════════════
+// ADD INGREDIENT TO RECIPE
+// ═══════════════════════════════════════════════
+function addIngredient() {
+  const name   = document.getElementById('ing-name').value.trim();
+  const amount = parseFloat(document.getElementById('ing-amount').value);
+  const fat    = parseFloat(document.getElementById('ing-fat').value)   || 0;
+  const sugar  = parseFloat(document.getElementById('ing-sugar').value) || 0;
+  const pac    = parseFloat(document.getElementById('ing-pac').value)   || 0;
+  const pod    = parseFloat(document.getElementById('ing-pod').value)   || 0;
+
+  if (!name)              { alert('Enter an ingredient name.'); return; }
+  if (!amount || amount <= 0) { alert('Enter a valid amount in grams.'); return; }
+
+  recipe.push({ name, amount, fat, sugar, pac, pod });
+  renderRecipe();
+
+  // reset for next entry
+  document.getElementById('ing-amount').value = 100;
+}
+
+// ═══════════════════════════════════════════════
+// SAVE CUSTOM INGREDIENT TO PRESET LIST
+// ═══════════════════════════════════════════════
+function saveToList() {
+  const name  = document.getElementById('ing-name').value.trim();
+  const fat   = parseFloat(document.getElementById('ing-fat').value)   || 0;
+  const sugar = parseFloat(document.getElementById('ing-sugar').value) || 0;
+  const pac   = parseFloat(document.getElementById('ing-pac').value)   || 0;
+  const pod   = parseFloat(document.getElementById('ing-pod').value)   || 0;
+
+  if (!name) { alert('Enter an ingredient name before saving.'); return; }
+
+  const existing = ingredients.findIndex(
+    i => i.name.toLowerCase() === name.toLowerCase()
+  );
+  if (existing >= 0) {
+    if (!confirm(`"${name}" already exists in the list. Overwrite its values?`)) return;
+    ingredients[existing] = { name, fat, sugar, pac, pod, notes: 'custom' };
+  } else {
+    ingredients.push({ name, fat, sugar, pac, pod, notes: 'custom' });
+  }
+
+  rebuildDropdown();
+  // re-select the saved item in the dropdown so it stays in context
+  const newIdx = ingredients.findIndex(i => i.name === name);
+  document.getElementById('ing-select').value = newIdx;
+  document.getElementById('status-bar').textContent = `✓ "${name}" saved to preset list`;
+}
+
+// ═══════════════════════════════════════════════
+// REMOVE
+// ═══════════════════════════════════════════════
+function removeIngredient(i) {
+  recipe.splice(i, 1);
+  renderRecipe();
+  if (recipe.length === 0) updateSummary();
+}
+
+function clearRecipe() {
+  if (recipe.length === 0) return;
+  if (!confirm('Clear the entire recipe?')) return;
+  recipe = [];
+  renderRecipe();
+  updateSummary();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER TABLE  (full re-render on add/remove)
+// ═══════════════════════════════════════════════
+function fmt(n, d = 1) { return isNaN(n) ? '—' : n.toFixed(d); }
+
+function sliderMax(amount) {
+  // round up to a clean ceiling at least 2× the current value
+  const base = Math.max(200, amount * 2.5);
+  return Math.ceil(base / 100) * 100;
+}
+
+function renderRecipe() {
+  const container = document.getElementById('recipe-container');
+  if (recipe.length === 0) {
+    container.innerHTML = '<div class="empty-state">Your recipe is empty — add ingredients above.</div>';
+    return;
+  }
+
+  let html = `<table class="recipe-table">
+    <thead><tr>
+      <th>Ingredient</th>
+      <th>Amount</th>
+      <th class="num">Fat g</th>
+      <th class="num">Sugar g</th>
+      <th class="num">PAC</th>
+      <th class="num">POD</th>
+      <th></th>
+    </tr></thead><tbody>`;
+
+  recipe.forEach((r, i) => {
+    const fg  = r.amount * r.fat   / 100;
+    const sg  = r.amount * r.sugar / 100;
+    const pac = r.amount * r.pac   / 100;
+    const pod = r.amount * r.pod   / 100;
+    const mx  = sliderMax(r.amount);
+    html += `<tr id="row-${i}">
+      <td>${r.name}</td>
+      <td class="amount-cell">
+        <div class="amount-row">
+          <input type="range" id="slider-${i}" min="0" max="${mx}" step="1" value="${r.amount}"
+            oninput="updateAmount(${i}, this.value, 'slider')">
+          <input type="number" id="input-${i}" class="amount-num field input" min="0" step="1" value="${r.amount}"
+            oninput="updateAmount(${i}, this.value, 'input')">
+          <span class="amount-unit">g</span>
+        </div>
+      </td>
+      <td class="num" id="fg-${i}">${fmt(fg,1)}</td>
+      <td class="num" id="sg-${i}">${fmt(sg,1)}</td>
+      <td class="num" id="pac-${i}">${fmt(pac,1)}</td>
+      <td class="num" id="pod-${i}">${fmt(pod,1)}</td>
+      <td><button class="btn btn-remove" onclick="removeIngredient(${i})">✕</button></td>
+    </tr>`;
+  });
+
+  html += `</tbody><tfoot><tr class="total-row" id="row-totals">
+    <td><strong>Total</strong></td>
+    <td id="tot-w" style="font-variant-numeric:tabular-nums"></td>
+    <td class="num" id="tot-f"></td>
+    <td class="num" id="tot-s"></td>
+    <td class="num" id="tot-pac"></td>
+    <td class="num" id="tot-pod"></td>
+    <td></td>
+  </tr></tfoot></table>`;
+
+  container.innerHTML = html;
+  updateTotals(); // populate totals row
+}
+
+// ─── live update: only touch the cells that changed ───
+function updateAmount(index, rawVal, source) {
+  const val = Math.max(0, parseFloat(rawVal) || 0);
+  recipe[index].amount = val;
+
+  if (source === 'slider') {
+    const inp = document.getElementById(`input-${index}`);
+    if (inp) inp.value = val;
+  } else {
+    // if typed value exceeds slider max, expand it
+    const slider = document.getElementById(`slider-${index}`);
+    if (slider) {
+      const newMax = sliderMax(val);
+      if (val > parseFloat(slider.max)) slider.max = newMax;
+      slider.value = val;
+    }
+  }
+
+  // update computed cells for this row
+  const r = recipe[index];
+  const fg  = val * r.fat   / 100;
+  const sg  = val * r.sugar / 100;
+  const pac = val * r.pac   / 100;
+  const pod = val * r.pod   / 100;
+  document.getElementById(`fg-${index}`).textContent  = fmt(fg, 1);
+  document.getElementById(`sg-${index}`).textContent  = fmt(sg, 1);
+  document.getElementById(`pac-${index}`).textContent = fmt(pac, 1);
+  document.getElementById(`pod-${index}`).textContent = fmt(pod, 1);
+
+  updateTotals();
+}
+
+function updateTotals() {
+  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0;
+  recipe.forEach(r => {
+    totW   += r.amount;
+    totF   += r.amount * r.fat   / 100;
+    totS   += r.amount * r.sugar / 100;
+    totPAC += r.amount * r.pac   / 100;
+    totPOD += r.amount * r.pod   / 100;
+  });
+  const tw = document.getElementById('tot-w');
+  if (tw) {
+    tw.innerHTML   = `<strong>${fmt(totW,0)} g</strong>`;
+    document.getElementById('tot-f').innerHTML   = `<strong>${fmt(totF,1)}</strong>`;
+    document.getElementById('tot-s').innerHTML   = `<strong>${fmt(totS,1)}</strong>`;
+    document.getElementById('tot-pac').innerHTML = `<strong>${fmt(totPAC,1)}</strong>`;
+    document.getElementById('tot-pod').innerHTML = `<strong>${fmt(totPOD,1)}</strong>`;
+  }
+  updateSummary();
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT RECIPE
+// ═══════════════════════════════════════════════
+function exportRecipe(format) {
+  if (recipe.length === 0) { alert('Recipe is empty.'); return; }
+  const rname = document.getElementById('recipe-name').value.trim() || 'Gelato Recipe';
+  const now   = new Date().toLocaleDateString('en-CH', { dateStyle: 'medium' });
+
+  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0;
+  recipe.forEach(r => {
+    totW   += r.amount;
+    totF   += r.amount * r.fat   / 100;
+    totS   += r.amount * r.sugar / 100;
+    totPAC += r.amount * r.pac   / 100;
+    totPOD += r.amount * r.pod   / 100;
+  });
+  const fatPct = totW ? totF / totW * 100 : 0;
+  const sugPct = totW ? totS / totW * 100 : 0;
+  const pacMix = totW ? totPAC / totW * 100 : 0;
+  const podMix = totW ? totPOD / totW * 100 : 0;
+
+  let blob, filename;
+
+  if (format === 'csv') {
+    const rows = [
+      ['Ingredient','Amount (g)','Fat %','Fat g','Sugar %','Sugar g','PAC /100g','POD /100g'],
+      ...recipe.map(r => [
+        r.name, r.amount.toFixed(0),
+        r.fat.toFixed(1),   (r.amount * r.fat   / 100).toFixed(1),
+        r.sugar.toFixed(1), (r.amount * r.sugar / 100).toFixed(1),
+        r.pac.toFixed(2),   r.pod.toFixed(2)
+      ]),
+      [],
+      ['TOTAL', totW.toFixed(0), '', totF.toFixed(1), '', totS.toFixed(1), '', ''],
+      ['Fat %', fatPct.toFixed(2)+'%'],
+      ['Sugar %', sugPct.toFixed(2)+'%'],
+      ['PAC (mix)', pacMix.toFixed(2)],
+      ['POD (mix)', podMix.toFixed(2)],
+    ];
+    blob     = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+    filename = rname.replace(/\s+/g,'_') + '.csv';
+  } else {
+    const hr   = '─'.repeat(52);
+    const tgtF = parseFloat(document.getElementById('target-fat').value) || 14;
+    const tgtP = parseFloat(document.getElementById('target-pac').value) || 18;
+    const tgtD = parseFloat(document.getElementById('target-pod').value) || 15;
+    const lines = [
+      `GELATO LAB ─ ${rname.toUpperCase()}`,
+      `Exported: ${now}`,
+      hr, '',
+      'INGREDIENTS',
+      hr,
+      ...recipe.map(r => {
+        const label = r.name.length > 28 ? r.name.slice(0,27)+'…' : r.name;
+        return `  ${label.padEnd(29)} ${String(r.amount.toFixed(0)+'g').padStart(7)}` +
+               `   fat ${(r.amount*r.fat/100).toFixed(1)}g  sugar ${(r.amount*r.sugar/100).toFixed(1)}g`;
+      }),
+      hr,
+      `  ${'TOTAL'.padEnd(29)} ${String(totW.toFixed(0)+'g').padStart(7)}` +
+        `   fat ${totF.toFixed(1)}g  sugar ${totS.toFixed(1)}g`,
+      '',
+      'NUTRITIONAL SUMMARY',
+      hr,
+      `  Fat         ${fatPct.toFixed(2).padStart(6)}%   (target ${tgtF}%, Δ ${(fatPct-tgtF>=0?'+':'')}${(fatPct-tgtF).toFixed(2)}%)`,
+      `  Sugar       ${sugPct.toFixed(2).padStart(6)}%`,
+      '',
+      'GELATO BALANCE (per 100g mix)',
+      hr,
+      `  PAC (anti-freeze power)   ${pacMix.toFixed(2).padStart(6)}  (target ${tgtP}, Δ ${(pacMix-tgtP>=0?'+':'')}${(pacMix-tgtP).toFixed(2)})  ${pacMix<15?'⚠ may freeze hard':pacMix<=22?'✓ good scoopability':'✓ very soft / soft-serve'}`,
+      `  POD (sweetening power)    ${podMix.toFixed(2).padStart(6)}  (target ${tgtD}, Δ ${(podMix-tgtD>=0?'+':'')}${(podMix-tgtD).toFixed(2)})  ${podMix<12?'⚠ under-sweet':podMix<=20?'✓ balanced sweetness':'⚠ over-sweet'}`,
+      '',
+      '─── generated by Gelato Lab ───',
+    ];
+    blob     = new Blob([lines.join('\n')], { type: 'text/plain' });
+    filename = rname.replace(/\s+/g,'_') + '.txt';
+  }
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+// UPDATE SUMMARY SIDEBAR
+// ═══════════════════════════════════════════════
+function updateSummary() {
+  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0;
+  recipe.forEach(r => {
+    totW   += r.amount;
+    totF   += r.amount * r.fat   / 100;
+    totS   += r.amount * r.sugar / 100;
+    totPAC += r.amount * r.pac   / 100;
+    totPOD += r.amount * r.pod   / 100;
+  });
+
+  const fatPct   = totW ? totF / totW * 100 : 0;
+  const sugPct   = totW ? totS / totW * 100 : 0;
+  const pacMix   = totW ? totPAC / totW * 100 : 0;
+  const podMix   = totW ? totPOD / totW * 100 : 0;
+  const solidsPct = Math.min(100, fatPct + sugPct + 5);
+  const waterPct  = Math.max(0, 100 - solidsPct);
+
+  const tgtFat = parseFloat(document.getElementById('target-fat').value) || 14;
+  const tgtPAC = parseFloat(document.getElementById('target-pac').value) || 18;
+  const tgtPOD = parseFloat(document.getElementById('target-pod').value) || 15;
+
+  // helper: set a gauge with bar + label
+  function setGauge(valId, barId, lblId, val, tgt, maxBar, unit) {
+    const diff   = val - tgt;
+    const cls    = Math.abs(diff) <= tgt * 0.05 ? 'status-ok' : (diff < 0 ? 'status-warn' : 'status-over');
+    const barCls = Math.abs(diff) <= tgt * 0.05 ? 'bar-ok'    : (diff < 0 ? 'bar-warn'    : 'bar-over');
+    const pct    = Math.min(100, val / maxBar * 100);
+    const el     = document.getElementById(valId);
+    if (el) el.innerHTML = totW > 0
+      ? `<span class="${cls}">${fmt(val, 1)}</span>${unit ? `<span class="gauge-unit">${unit}</span>` : ''}`
+      : `—${unit ? `<span class="gauge-unit">${unit}</span>` : ''}`;
+    const bar = document.getElementById(barId);
+    if (bar) { bar.style.width = pct + '%'; bar.className = `gauge-bar ${barCls}`; }
+    const lbl = document.getElementById(lblId);
+    if (lbl) lbl.textContent = totW > 0
+      ? `Target: ${tgt} (${diff >= 0 ? '+' : ''}${fmt(diff, 1)})`
+      : `Target: ${tgt}`;
+  }
+
+  setGauge('sum-pac',     'bar-pac',    'tgt-pac-label', pacMix,  tgtPAC, tgtPAC * 1.8, '');
+  setGauge('sum-pod',     'bar-pod',    'tgt-pod-label', podMix,  tgtPOD, tgtPOD * 1.8, '');
+  setGauge('sum-fat-pct', 'bar-fat',    'tgt-fat-label', fatPct,  tgtFat, tgtFat * 1.8, '%');
+
+  // Solids gauge (fixed 35–42% target range, no user input)
+  const solidsEl  = document.getElementById('sum-solids');
+  const solidsBar = document.getElementById('bar-solids');
+  if (solidsEl) {
+    const sCls    = solidsPct < 35 ? 'status-warn' : (solidsPct > 42 ? 'status-over' : 'status-ok');
+    const sBarCls = solidsPct < 35 ? 'bar-warn'    : (solidsPct > 42 ? 'bar-over'    : 'bar-ok');
+    solidsEl.innerHTML = totW > 0
+      ? `<span class="${sCls}">${fmt(solidsPct, 1)}</span><span class="gauge-unit">%</span>`
+      : `—<span class="gauge-unit">%</span>`;
+    if (solidsBar) { solidsBar.style.width = Math.min(100, solidsPct / 50 * 100) + '%'; solidsBar.className = `gauge-bar ${sBarCls}`; }
+  }
+
+  // Weight
+  document.getElementById('sum-weight').innerHTML = totW > 0
+    ? `${fmt(totW, 0)} <span class="gauge-unit">g</span>`
+    : `0 <span class="gauge-unit">g</span>`;
+
+  // Interpretation badges
+  const pacInterp = document.getElementById('pac-interp');
+  const podInterp = document.getElementById('pod-interp');
+  if (totW > 0) {
+    pacInterp.style.display = 'block';
+    podInterp.style.display = 'block';
+    if (pacMix < 15) {
+      pacInterp.className = 'interp hard';
+      pacInterp.innerHTML = `⚠ PAC ${fmt(pacMix,1)}: mix may freeze <strong>too hard</strong>. Add dextrose or invert sugar.`;
+    } else if (pacMix <= 22) {
+      pacInterp.className = 'interp soft';
+      pacInterp.innerHTML = `✓ PAC ${fmt(pacMix,1)}: good scoopability at −11° to −14°C.`;
+    } else {
+      pacInterp.className = 'interp soft';
+      pacInterp.innerHTML = `✓ PAC ${fmt(pacMix,1)}: very soft — ideal for soft-serve.`;
+    }
+    if (podMix < 12) {
+      podInterp.className = 'interp hard';
+      podInterp.innerHTML = `⚠ POD ${fmt(podMix,1)}: may taste <strong>under-sweet</strong>. Add sucrose or fructose.`;
+    } else if (podMix <= 20) {
+      podInterp.className = 'interp soft';
+      podInterp.innerHTML = `✓ POD ${fmt(podMix,1)}: balanced sweetness.`;
+    } else {
+      podInterp.className = 'interp sweet';
+      podInterp.innerHTML = `⚠ POD ${fmt(podMix,1)}: may taste <strong>over-sweet</strong>. Try trehalose or maltodextrin.`;
+    }
+  } else {
+    pacInterp.style.display = 'none';
+    podInterp.style.display = 'none';
+  }
+
+  // Macro detail table
+  const totOther = Math.max(0, totW - totF - totS - (totW * waterPct / 100));
+  const totWater = totW * waterPct / 100;
+  document.getElementById('d-fat-g').textContent = totW > 0 ? fmt(totF,1)  : '—';
+  document.getElementById('d-fat-p').textContent = totW > 0 ? fmt(fatPct,1)+'%' : '—';
+  document.getElementById('d-sug-g').textContent = totW > 0 ? fmt(totS,1)  : '—';
+  document.getElementById('d-sug-p').textContent = totW > 0 ? fmt(sugPct,1)+'%' : '—';
+  document.getElementById('d-oth-g').textContent = totW > 0 ? fmt(totOther,1) : '—';
+  document.getElementById('d-oth-p').textContent = totW > 0 ? fmt(totOther/totW*100,1)+'%' : '—';
+  document.getElementById('d-wat-g').textContent = totW > 0 ? fmt(totWater,1) : '—';
+  document.getElementById('d-wat-p').textContent = totW > 0 ? fmt(waterPct,1)+'%' : '—';
+}
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
