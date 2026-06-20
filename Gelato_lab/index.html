@@ -110,7 +110,7 @@
   }
   .add-form-nums {
     display: grid;
-    grid-template-columns: 80px 72px 72px 80px 80px 1fr;
+    grid-template-columns: 76px 60px 60px 64px 64px 70px 1fr;
     gap: 8px;
     align-items: end;
     margin-bottom: 0;
@@ -359,7 +359,7 @@
   .interp.ok    { background: #f5f0e8; border-color: var(--border); color: var(--brown); }
 
   /* Targets */
-  .targets-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .targets-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
 
   /* CSV info */
   .info-box {
@@ -397,7 +397,7 @@
   <div>
     <h1>Gelato <em>Lab</em></h1>
   </div>
-  <p>Professional recipe calculator with fat &amp; sugar tracking, PAC anti-freeze power, and POD sweetness balance.</p>
+  <p>Professional recipe calculator with fat &amp; sugar tracking, PAC anti-freeze power, POD sweetness balance, and emulsion stability so rich mixes don't split.</p>
 </header>
 
 <div class="layout">
@@ -446,6 +446,10 @@
           <div class="field">
             <label>POD /100g</label>
             <input type="number" id="ing-pod" value="" min="0" step="0.1" placeholder="0.0">
+          </div>
+          <div class="field">
+            <label>Emul /100g</label>
+            <input type="number" id="ing-emul" value="" min="0" step="0.1" placeholder="0.0">
           </div>
           <div class="field" style="display:flex;align-items:flex-end">
             <button class="btn btn-secondary" style="width:100%;white-space:nowrap" onclick="saveToList()" title="Save current name + values as a reusable preset">💾 Save to list</button>
@@ -508,6 +512,10 @@
             <label>POD /100g</label>
             <input type="number" id="target-pod" value="15" min="0" step="0.5" oninput="updateSummary()">
           </div>
+          <div class="field">
+            <label>Emul/Fat %</label>
+            <input type="number" id="target-emul" value="6" min="0" step="0.5" oninput="updateSummary()">
+          </div>
         </div>
       </div>
     </div>
@@ -545,6 +553,14 @@
           </div>
         </div>
 
+        <!-- Emulsion full-width gauge -->
+        <div class="gauge" style="margin-bottom:10px">
+          <div class="gauge-label">Emulsion · emulsifier ÷ fat</div>
+          <div class="gauge-value" id="sum-emul">—<span class="gauge-unit">%</span></div>
+          <div class="gauge-bar-track"><div class="gauge-bar" id="bar-emul" style="width:0%"></div></div>
+          <div class="gauge-target" id="tgt-emul-label"></div>
+        </div>
+
         <!-- Weight full-width -->
         <div class="gauge" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;padding:10px 14px">
           <div class="gauge-label" style="margin:0">Total weight</div>
@@ -554,6 +570,7 @@
         <!-- Interpretation badges -->
         <div id="pac-interp" class="interp ok" style="display:none"></div>
         <div id="pod-interp" class="interp ok" style="display:none"></div>
+        <div id="emul-interp" class="interp ok" style="display:none"></div>
 
         <!-- Macro breakdown -->
         <table class="recipe-table" style="margin-top:4px">
@@ -598,6 +615,33 @@
       </div>
     </div>
 
+    <!-- EMULSION REFERENCE -->
+    <div class="panel">
+      <div class="panel-header"><h2>Emulsion · why it splits</h2></div>
+      <div class="panel-body" style="font-size:11px; line-height:1.7; color:var(--brown-mid)">
+        Fat doesn't dissolve in water — it has to be broken into tiny droplets and held there by an
+        <strong style="color:var(--brown)">emulsifier</strong>. Too little, and the fat coalesces and
+        the mix <strong style="color:var(--brown)">splits</strong> (greasy, buttery, grainy). The richer
+        the mix, the more emulsifier you need — which is why a high-fat <em>pistachio</em> or nut-paste
+        base demands more egg yolk than a plain milk base.<br><br>
+        The <strong style="color:var(--brown)">Emulsion</strong> gauge shows emulsifier as a % of fat:
+        <table style="width:100%; border-collapse:collapse; font-size:10px; margin-top:6px">
+          <tr style="border-bottom:1px solid var(--border)">
+            <th style="text-align:left;padding:3px 6px;color:var(--brown)">Emulsifier source</th>
+            <th style="text-align:right;padding:3px 6px;color:var(--brown)">Emul /100g</th>
+          </tr>
+          <tr><td style="padding:3px 6px">Egg yolk (fresh)</td><td style="text-align:right;padding:3px 6px">10</td></tr>
+          <tr><td style="padding:3px 6px">Egg yolk powder</td><td style="text-align:right;padding:3px 6px">19</td></tr>
+          <tr><td style="padding:3px 6px">Soy lecithin</td><td style="text-align:right;padding:3px 6px">95</td></tr>
+          <tr><td style="padding:3px 6px">Milk / cream (proteins)</td><td style="text-align:right;padding:3px 6px">~0.1–0.2</td></tr>
+        </table>
+        <br>
+        <strong style="color:var(--brown)">Rule of thumb:</strong> aim for emulsifier ≈ 5–8% of total fat.
+        Below ~3% the mix is at real risk of splitting — add a yolk (≈17g each) or a pinch of soy
+        lecithin (0.2–0.5% of the mix). Above ~12% it's stable but can taste eggy and set dense.
+      </div>
+    </div>
+
   </div><!-- /sidebar -->
 </div><!-- /layout -->
 
@@ -606,31 +650,33 @@
 // EMBEDDED DEFAULT DATA (fallback when no server)
 // Edit this string or replace with a fetched CSV
 // ═══════════════════════════════════════════════
-const DEFAULT_CSV = `name,fat_pct,sugar_pct,pac_factor,pod_factor,notes
-Whole milk,3.5,4.8,4.80,0.77,Lactose is the main sugar
-Skim milk,0.1,5.0,5.00,0.80,Low fat option
-Heavy cream 35%,35.0,3.1,3.10,0.50,Standard whipping cream
-Heavy cream 40%,40.0,3.1,3.10,0.50,Extra-rich cream
-Butter,82.0,0.0,0.00,0.00,Unsalted butter
-Egg yolk,31.0,0.6,0.60,0.10,One yolk is approx 17g
-Pistachio cream / paste,56.0,5.6,5.60,5.60,Adjust fat% by brand
-Hazelnut paste,62.0,4.0,4.00,4.00,Pure 100% hazelnut
-Almond paste,56.0,5.0,5.00,5.00,Pure 100% almond
-Coconut cream,24.0,6.0,6.00,1.00,Canned full-fat
-Mascarpone,44.0,3.0,3.00,0.48,
-Cream cheese,34.0,3.0,3.00,0.48,
-Greek yogurt full-fat,10.0,4.0,4.00,0.64,
-Condensed milk sweetened,8.7,55.0,55.00,55.00,
-Sucrose (white sugar),0.0,100.0,100.00,100.00,Reference — POD 100 PAC 100
-Dextrose (glucose),0.0,100.0,190.00,75.00,High PAC lower sweetness
-Fructose,0.0,100.0,190.00,170.00,High PAC very sweet
-Invert sugar syrup,0.0,75.0,142.50,97.50,~75% sugar 50/50 glucose-fructose
-Honey,0.0,82.0,155.80,107.00,Approx glucose+fructose mix
-Trehalose,0.0,100.0,100.00,45.00,Low sweetness same PAC as sucrose
-Maltodextrin DE18,0.0,95.0,19.00,4.75,Body builder very low PAC and POD
-Dark chocolate 70%,42.0,28.0,28.00,28.00,
-Cocoa powder unsweetened,12.0,5.0,5.00,5.00,
-Milk chocolate,32.0,52.0,52.00,52.00,`;
+const DEFAULT_CSV = `name,fat_pct,sugar_pct,pac_factor,pod_factor,emul_factor,notes
+Whole milk,3.5,4.8,4.80,0.77,0.2,Lactose is the main sugar; milk proteins lightly emulsify
+Skim milk,0.1,5.0,5.00,0.80,0.2,Low fat option
+Heavy cream 35%,35.0,3.1,3.10,0.50,0.1,Standard whipping cream
+Heavy cream 40%,40.0,3.1,3.10,0.50,0.1,Extra-rich cream
+Butter,82.0,0.0,0.00,0.00,0.1,Unsalted butter
+Egg yolk,31.0,0.6,0.60,0.10,10.0,Lecithin-rich classic emulsifier (1 yolk approx 17g)
+Pistachio cream / paste,56.0,5.6,5.60,5.60,0.0,Very high fat — needs extra emulsifier to avoid splitting
+Hazelnut paste,62.0,4.0,4.00,4.00,0.0,Pure 100% hazelnut — very high fat
+Almond paste,56.0,5.0,5.00,5.00,0.0,Pure 100% almond — high fat
+Coconut cream,24.0,6.0,6.00,1.00,0.0,Canned full-fat
+Mascarpone,44.0,3.0,3.00,0.48,0.2,
+Cream cheese,34.0,3.0,3.00,0.48,0.2,
+Greek yogurt full-fat,10.0,4.0,4.00,0.64,0.2,
+Condensed milk sweetened,8.7,55.0,55.00,55.00,0.4,
+Sucrose (white sugar),0.0,100.0,100.00,100.00,0.0,Reference — POD 100 PAC 100
+Dextrose (glucose),0.0,100.0,190.00,75.00,0.0,High PAC lower sweetness
+Fructose,0.0,100.0,190.00,170.00,0.0,High PAC very sweet
+Invert sugar syrup,0.0,75.0,142.50,97.50,0.0,~75% sugar 50/50 glucose-fructose
+Honey,0.0,82.0,155.80,107.00,0.0,Approx glucose+fructose mix
+Trehalose,0.0,100.0,100.00,45.00,0.0,Low sweetness same PAC as sucrose
+Maltodextrin DE18,0.0,95.0,19.00,4.75,0.0,Body builder very low PAC and POD
+Dark chocolate 70%,42.0,28.0,28.00,28.00,0.3,Cocoa lecithin aids emulsion
+Cocoa powder unsweetened,12.0,5.0,5.00,5.00,0.3,
+Milk chocolate,32.0,52.0,52.00,52.00,0.3,Contains added lecithin
+Soy lecithin,0.0,0.0,0.00,0.00,95.0,Pure emulsifier — use 0.2-0.5% of mix
+Egg yolk powder,58.0,1.0,1.00,0.20,19.0,Dehydrated yolk — double-strength emulsifier`;
 
 // ═══════════════════════════════════════════════
 // STATE
@@ -657,6 +703,7 @@ function parseCSV(text) {
       sugar: parseFloat(vals[col('sugar_pct')]) || 0,
       pac:   parseFloat(vals[col('pac_factor')]) || 0,
       pod:   parseFloat(vals[col('pod_factor')]) || 0,
+      emul:  parseFloat(vals[col('emul_factor')]) || 0,
       notes: vals[col('notes')]?.trim() || ''
     });
   }
@@ -734,6 +781,7 @@ function onIngredientSelect() {
   document.getElementById('ing-sugar').value = ing.sugar;
   document.getElementById('ing-pac').value   = ing.pac;
   document.getElementById('ing-pod').value   = ing.pod;
+  document.getElementById('ing-emul').value  = ing.emul ?? 0;
 }
 
 // ═══════════════════════════════════════════════
@@ -746,11 +794,12 @@ function addIngredient() {
   const sugar  = parseFloat(document.getElementById('ing-sugar').value) || 0;
   const pac    = parseFloat(document.getElementById('ing-pac').value)   || 0;
   const pod    = parseFloat(document.getElementById('ing-pod').value)   || 0;
+  const emul   = parseFloat(document.getElementById('ing-emul').value)  || 0;
 
   if (!name)              { alert('Enter an ingredient name.'); return; }
   if (!amount || amount <= 0) { alert('Enter a valid amount in grams.'); return; }
 
-  recipe.push({ name, amount, fat, sugar, pac, pod });
+  recipe.push({ name, amount, fat, sugar, pac, pod, emul });
   renderRecipe();
 
   // reset for next entry
@@ -766,6 +815,7 @@ function saveToList() {
   const sugar = parseFloat(document.getElementById('ing-sugar').value) || 0;
   const pac   = parseFloat(document.getElementById('ing-pac').value)   || 0;
   const pod   = parseFloat(document.getElementById('ing-pod').value)   || 0;
+  const emul  = parseFloat(document.getElementById('ing-emul').value)  || 0;
 
   if (!name) { alert('Enter an ingredient name before saving.'); return; }
 
@@ -774,9 +824,9 @@ function saveToList() {
   );
   if (existing >= 0) {
     if (!confirm(`"${name}" already exists in the list. Overwrite its values?`)) return;
-    ingredients[existing] = { name, fat, sugar, pac, pod, notes: 'custom' };
+    ingredients[existing] = { name, fat, sugar, pac, pod, emul, notes: 'custom' };
   } else {
-    ingredients.push({ name, fat, sugar, pac, pod, notes: 'custom' });
+    ingredients.push({ name, fat, sugar, pac, pod, emul, notes: 'custom' });
   }
 
   rebuildDropdown();
@@ -829,6 +879,7 @@ function renderRecipe() {
       <th class="num">Sugar g</th>
       <th class="num">PAC</th>
       <th class="num">POD</th>
+      <th class="num">Emul g</th>
       <th></th>
     </tr></thead><tbody>`;
 
@@ -837,6 +888,7 @@ function renderRecipe() {
     const sg  = r.amount * r.sugar / 100;
     const pac = r.amount * r.pac   / 100;
     const pod = r.amount * r.pod   / 100;
+    const em  = r.amount * (r.emul || 0) / 100;
     const mx  = sliderMax(r.amount);
     html += `<tr id="row-${i}">
       <td>${r.name}</td>
@@ -853,6 +905,7 @@ function renderRecipe() {
       <td class="num" id="sg-${i}">${fmt(sg,1)}</td>
       <td class="num" id="pac-${i}">${fmt(pac,1)}</td>
       <td class="num" id="pod-${i}">${fmt(pod,1)}</td>
+      <td class="num" id="em-${i}">${fmt(em,2)}</td>
       <td><button class="btn btn-remove" onclick="removeIngredient(${i})">✕</button></td>
     </tr>`;
   });
@@ -864,6 +917,7 @@ function renderRecipe() {
     <td class="num" id="tot-s"></td>
     <td class="num" id="tot-pac"></td>
     <td class="num" id="tot-pod"></td>
+    <td class="num" id="tot-emul"></td>
     <td></td>
   </tr></tfoot></table>`;
 
@@ -895,30 +949,34 @@ function updateAmount(index, rawVal, source) {
   const sg  = val * r.sugar / 100;
   const pac = val * r.pac   / 100;
   const pod = val * r.pod   / 100;
+  const em  = val * (r.emul || 0) / 100;
   document.getElementById(`fg-${index}`).textContent  = fmt(fg, 1);
   document.getElementById(`sg-${index}`).textContent  = fmt(sg, 1);
   document.getElementById(`pac-${index}`).textContent = fmt(pac, 1);
   document.getElementById(`pod-${index}`).textContent = fmt(pod, 1);
+  document.getElementById(`em-${index}`).textContent  = fmt(em, 2);
 
   updateTotals();
 }
 
 function updateTotals() {
-  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0;
+  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0, totEmul=0;
   recipe.forEach(r => {
-    totW   += r.amount;
-    totF   += r.amount * r.fat   / 100;
-    totS   += r.amount * r.sugar / 100;
-    totPAC += r.amount * r.pac   / 100;
-    totPOD += r.amount * r.pod   / 100;
+    totW    += r.amount;
+    totF    += r.amount * r.fat   / 100;
+    totS    += r.amount * r.sugar / 100;
+    totPAC  += r.amount * r.pac   / 100;
+    totPOD  += r.amount * r.pod   / 100;
+    totEmul += r.amount * (r.emul || 0) / 100;
   });
   const tw = document.getElementById('tot-w');
   if (tw) {
     tw.innerHTML   = `<strong>${fmt(totW,0)} g</strong>`;
-    document.getElementById('tot-f').innerHTML   = `<strong>${fmt(totF,1)}</strong>`;
-    document.getElementById('tot-s').innerHTML   = `<strong>${fmt(totS,1)}</strong>`;
-    document.getElementById('tot-pac').innerHTML = `<strong>${fmt(totPAC,1)}</strong>`;
-    document.getElementById('tot-pod').innerHTML = `<strong>${fmt(totPOD,1)}</strong>`;
+    document.getElementById('tot-f').innerHTML    = `<strong>${fmt(totF,1)}</strong>`;
+    document.getElementById('tot-s').innerHTML    = `<strong>${fmt(totS,1)}</strong>`;
+    document.getElementById('tot-pac').innerHTML  = `<strong>${fmt(totPAC,1)}</strong>`;
+    document.getElementById('tot-pod').innerHTML  = `<strong>${fmt(totPOD,1)}</strong>`;
+    document.getElementById('tot-emul').innerHTML = `<strong>${fmt(totEmul,2)}</strong>`;
   }
   updateSummary();
 }
@@ -931,36 +989,40 @@ function exportRecipe(format) {
   const rname = document.getElementById('recipe-name').value.trim() || 'Gelato Recipe';
   const now   = new Date().toLocaleDateString('en-CH', { dateStyle: 'medium' });
 
-  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0;
+  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0, totEmul=0;
   recipe.forEach(r => {
-    totW   += r.amount;
-    totF   += r.amount * r.fat   / 100;
-    totS   += r.amount * r.sugar / 100;
-    totPAC += r.amount * r.pac   / 100;
-    totPOD += r.amount * r.pod   / 100;
+    totW    += r.amount;
+    totF    += r.amount * r.fat   / 100;
+    totS    += r.amount * r.sugar / 100;
+    totPAC  += r.amount * r.pac   / 100;
+    totPOD  += r.amount * r.pod   / 100;
+    totEmul += r.amount * (r.emul || 0) / 100;
   });
   const fatPct = totW ? totF / totW * 100 : 0;
   const sugPct = totW ? totS / totW * 100 : 0;
   const pacMix = totW ? totPAC / totW * 100 : 0;
   const podMix = totW ? totPOD / totW * 100 : 0;
+  const emulRatio = totF ? totEmul / totF * 100 : 0;
 
   let blob, filename;
 
   if (format === 'csv') {
     const rows = [
-      ['Ingredient','Amount (g)','Fat %','Fat g','Sugar %','Sugar g','PAC /100g','POD /100g'],
+      ['Ingredient','Amount (g)','Fat %','Fat g','Sugar %','Sugar g','PAC /100g','POD /100g','Emul /100g','Emul g'],
       ...recipe.map(r => [
         r.name, r.amount.toFixed(0),
         r.fat.toFixed(1),   (r.amount * r.fat   / 100).toFixed(1),
         r.sugar.toFixed(1), (r.amount * r.sugar / 100).toFixed(1),
-        r.pac.toFixed(2),   r.pod.toFixed(2)
+        r.pac.toFixed(2),   r.pod.toFixed(2),
+        (r.emul || 0).toFixed(2), (r.amount * (r.emul || 0) / 100).toFixed(2)
       ]),
       [],
-      ['TOTAL', totW.toFixed(0), '', totF.toFixed(1), '', totS.toFixed(1), '', ''],
+      ['TOTAL', totW.toFixed(0), '', totF.toFixed(1), '', totS.toFixed(1), '', '', '', totEmul.toFixed(2)],
       ['Fat %', fatPct.toFixed(2)+'%'],
       ['Sugar %', sugPct.toFixed(2)+'%'],
       ['PAC (mix)', pacMix.toFixed(2)],
       ['POD (mix)', podMix.toFixed(2)],
+      ['Emulsifier/Fat %', emulRatio.toFixed(2)+'%'],
     ];
     blob     = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
     filename = rname.replace(/\s+/g,'_') + '.csv';
@@ -969,6 +1031,7 @@ function exportRecipe(format) {
     const tgtF = parseFloat(document.getElementById('target-fat').value) || 14;
     const tgtP = parseFloat(document.getElementById('target-pac').value) || 18;
     const tgtD = parseFloat(document.getElementById('target-pod').value) || 15;
+    const tgtE = parseFloat(document.getElementById('target-emul').value) || 6;
     const lines = [
       `GELATO LAB ─ ${rname.toUpperCase()}`,
       `Exported: ${now}`,
@@ -994,6 +1057,11 @@ function exportRecipe(format) {
       `  PAC (anti-freeze power)   ${pacMix.toFixed(2).padStart(6)}  (target ${tgtP}, Δ ${(pacMix-tgtP>=0?'+':'')}${(pacMix-tgtP).toFixed(2)})  ${pacMix<15?'⚠ may freeze hard':pacMix<=22?'✓ good scoopability':'✓ very soft / soft-serve'}`,
       `  POD (sweetening power)    ${podMix.toFixed(2).padStart(6)}  (target ${tgtD}, Δ ${(podMix-tgtD>=0?'+':'')}${(podMix-tgtD).toFixed(2)})  ${podMix<12?'⚠ under-sweet':podMix<=20?'✓ balanced sweetness':'⚠ over-sweet'}`,
       '',
+      'EMULSION (emulsifier as % of fat)',
+      hr,
+      `  Emulsifier  ${totEmul.toFixed(2).padStart(6)}g of ${totF.toFixed(1)}g fat`,
+      `  Emul / fat  ${emulRatio.toFixed(2).padStart(6)}%  (target ${tgtE}%, Δ ${(emulRatio-tgtE>=0?'+':'')}${(emulRatio-tgtE).toFixed(2)}%)  ${emulRatio<tgtE*0.5?'⚠ may split — add egg yolk/lecithin':emulRatio<tgtE?'⚠ a bit low':emulRatio<=tgtE*2.2?'✓ stable emulsion':'⚠ very yolk-heavy / eggy'}`,
+      '',
       '─── generated by Gelato Lab ───',
     ];
     blob     = new Blob([lines.join('\n')], { type: 'text/plain' });
@@ -1010,25 +1078,30 @@ function exportRecipe(format) {
 // UPDATE SUMMARY SIDEBAR
 // ═══════════════════════════════════════════════
 function updateSummary() {
-  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0;
+  let totW=0, totF=0, totS=0, totPAC=0, totPOD=0, totEmul=0;
   recipe.forEach(r => {
-    totW   += r.amount;
-    totF   += r.amount * r.fat   / 100;
-    totS   += r.amount * r.sugar / 100;
-    totPAC += r.amount * r.pac   / 100;
-    totPOD += r.amount * r.pod   / 100;
+    totW    += r.amount;
+    totF    += r.amount * r.fat   / 100;
+    totS    += r.amount * r.sugar / 100;
+    totPAC  += r.amount * r.pac   / 100;
+    totPOD  += r.amount * r.pod   / 100;
+    totEmul += r.amount * (r.emul || 0) / 100;
   });
 
   const fatPct   = totW ? totF / totW * 100 : 0;
   const sugPct   = totW ? totS / totW * 100 : 0;
   const pacMix   = totW ? totPAC / totW * 100 : 0;
   const podMix   = totW ? totPOD / totW * 100 : 0;
+  // Emulsion stability: emulsifier weight as a % of fat weight. Fat globules need
+  // emulsifier (egg-yolk lecithin) proportional to fat — too little and the mix splits.
+  const emulRatio = totF ? totEmul / totF * 100 : 0;
   const solidsPct = Math.min(100, fatPct + sugPct + 5);
   const waterPct  = Math.max(0, 100 - solidsPct);
 
-  const tgtFat = parseFloat(document.getElementById('target-fat').value) || 14;
-  const tgtPAC = parseFloat(document.getElementById('target-pac').value) || 18;
-  const tgtPOD = parseFloat(document.getElementById('target-pod').value) || 15;
+  const tgtFat  = parseFloat(document.getElementById('target-fat').value) || 14;
+  const tgtPAC  = parseFloat(document.getElementById('target-pac').value) || 18;
+  const tgtPOD  = parseFloat(document.getElementById('target-pod').value) || 15;
+  const tgtEmul = parseFloat(document.getElementById('target-emul').value) || 6;
 
   // helper: set a gauge with bar + label
   function setGauge(valId, barId, lblId, val, tgt, maxBar, unit) {
@@ -1064,6 +1137,27 @@ function updateSummary() {
     if (solidsBar) { solidsBar.style.width = Math.min(100, solidsPct / 50 * 100) + '%'; solidsBar.className = `gauge-bar ${sBarCls}`; }
   }
 
+  // Emulsion gauge (emulsifier as % of fat). Below target → split risk.
+  const emulEl  = document.getElementById('sum-emul');
+  const emulBar = document.getElementById('bar-emul');
+  if (emulEl) {
+    const eCls    = emulRatio < tgtEmul * 0.5 ? 'status-over'
+                  : emulRatio < tgtEmul       ? 'status-warn' : 'status-ok';
+    const eBarCls = emulRatio < tgtEmul * 0.5 ? 'bar-over'
+                  : emulRatio < tgtEmul       ? 'bar-warn'    : 'bar-ok';
+    emulEl.innerHTML = (totW > 0 && totF > 0)
+      ? `<span class="${eCls}">${fmt(emulRatio, 1)}</span><span class="gauge-unit">%</span>`
+      : `—<span class="gauge-unit">%</span>`;
+    if (emulBar) {
+      emulBar.style.width = Math.min(100, emulRatio / (tgtEmul * 1.8) * 100) + '%';
+      emulBar.className = `gauge-bar ${eBarCls}`;
+    }
+    const eLbl = document.getElementById('tgt-emul-label');
+    if (eLbl) eLbl.textContent = (totW > 0 && totF > 0)
+      ? `Target: ${tgtEmul}% (${emulRatio - tgtEmul >= 0 ? '+' : ''}${fmt(emulRatio - tgtEmul, 1)})`
+      : `Target: ${tgtEmul}%`;
+  }
+
   // Weight
   document.getElementById('sum-weight').innerHTML = totW > 0
     ? `${fmt(totW, 0)} <span class="gauge-unit">g</span>`
@@ -1072,6 +1166,7 @@ function updateSummary() {
   // Interpretation badges
   const pacInterp = document.getElementById('pac-interp');
   const podInterp = document.getElementById('pod-interp');
+  const emulInterp = document.getElementById('emul-interp');
   if (totW > 0) {
     pacInterp.style.display = 'block';
     podInterp.style.display = 'block';
@@ -1095,9 +1190,28 @@ function updateSummary() {
       podInterp.className = 'interp sweet';
       podInterp.innerHTML = `⚠ POD ${fmt(podMix,1)}: may taste <strong>over-sweet</strong>. Try trehalose or maltodextrin.`;
     }
+    // Emulsion badge
+    emulInterp.style.display = 'block';
+    if (totF <= 0) {
+      emulInterp.className = 'interp ok';
+      emulInterp.innerHTML = `No fat in the mix yet — nothing to emulsify.`;
+    } else if (emulRatio < tgtEmul * 0.5) {
+      emulInterp.className = 'interp hard';
+      emulInterp.innerHTML = `⚠ Emulsion ${fmt(emulRatio,1)}%: far too little emulsifier for ${fmt(totF,0)}g of fat — the mix is likely to <strong>split / turn greasy</strong> (this is what happened to the pistachio). Add egg yolk, or a pinch of soy lecithin (0.2–0.5% of mix).`;
+    } else if (emulRatio < tgtEmul) {
+      emulInterp.className = 'interp sweet';
+      emulInterp.innerHTML = `⚠ Emulsion ${fmt(emulRatio,1)}%: a bit low for ${fmt(totF,0)}g of fat. Add ~1 more egg yolk for a more stable, creamier set.`;
+    } else if (emulRatio <= tgtEmul * 2.2) {
+      emulInterp.className = 'interp soft';
+      emulInterp.innerHTML = `✓ Emulsion ${fmt(emulRatio,1)}%: enough emulsifier to keep the fat dispersed — smooth, stable mix.`;
+    } else {
+      emulInterp.className = 'interp sweet';
+      emulInterp.innerHTML = `⚠ Emulsion ${fmt(emulRatio,1)}%: very yolk-heavy — stable but can taste eggy and set dense. Trim a yolk if you want a cleaner flavour.`;
+    }
   } else {
     pacInterp.style.display = 'none';
     podInterp.style.display = 'none';
+    emulInterp.style.display = 'none';
   }
 
   // Macro detail table
